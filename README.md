@@ -1,0 +1,2 @@
+# Northstar-ai-trading
+Trade
