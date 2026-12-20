@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northstar AI — Crypto Trading</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1020;--panel:#111a2d;--panel2:#172238;--line:#263650;--muted:#91a1bb;--text:#edf3ff;--green:#42d6a0;--red:#ff6b7b;--blue:#77a7ff;--amber:#f6c76b}
+{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#172746 0,#0a1020 42%);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
+.wrap{max-width:1180px;margin:auto;padding:28px 20px 50px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#477fff,#43d5a2);display:grid;place-items:center;font-weight:900;color:#071322}.brand h1{font-size:19px;margin:0}.sub{color:var(--muted);font-size:12px}.pill{border:1px solid #326b5b;color:var(--green);background:#102b2a;padding:7px 12px;border-radius:99px;font-size:12px;font-weight:700}
+h2{font-size:17px;margin:0 0 15px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:linear-gradient(145deg,#141f34,#10192b);border:1px solid var(--line);border-radius:17px;padding:18px;box-shadow:0 12px 35px #0002}.metric-label{color:var(--muted);font-size:12px}.metric{font-size:26px;font-weight:750;margin:5px 0 0}.green{color:var(--green)}.red{color:var(--red)}.amber{color:var(--amber)}.layout{display:grid;grid-template-columns:1.45fr 1fr;gap:14px;margin-top:14px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px}.muted{color:var(--muted)}.chart{height:205px;width:100%;margin-top:8px}.chart svg{width:100%;height:100%;overflow:visible}.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field label{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}.field input,.field select{width:100%;background:#0b1425;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px;font:inherit}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.btn{border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer;background:#3478f6;color:white}.btn.secondary{background:#24344f;color:var(--text);border:1px solid #344763}.btn.stop{background:#592633;color:#ffdce1;border:1px solid #883b4b}.btn:disabled{opacity:.45;cursor:not-allowed}.notice{margin-top:14px;padding:12px 14px;border:1px solid #66522b;background:#2a2417;color:#f6d995;border-radius:12px;font-size:12px}.status{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--green)}.dot{width:7px;height:7px;border-radius:50%;background:var(--green)}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:11px 7px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}.empty{text-align:center;color:var(--muted);padding:22px}.riskbar{height:8px;border-radius:8px;background:#27354a;overflow:hidden;margin:10px 0}.riskbar span{display:block;height:100%;width:0;background:var(--green);transition:width .2s}.foot{color:var(--muted);font-size:11px;margin-top:20px;text-align:center}
+@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:460px){.grid{grid-template-columns:1fr 1fr}.metric{font-size:21px}.wrap{padding:18px 12px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+<div class="brand"><div class="logo">N</div><div><h1>Northstar AI</h1><div class="sub">Crypto trading cockpit · Binance-ready concept</div></div></div>
+<div class="pill">● DEMO-MODUS</div>
+</header>
+<section class="grid">
+<div class="card"><div class="metric-label">Demo-accountwaarde</div><div class="metric" id="balance">€ 10.000,00</div><div class="sub">Virtueel startsaldo</div></div>
+<div class="card"><div class="metric-label">Resultaat vandaag</div><div class="metric green" id="pnl">€ 0,00</div><div class="sub" id="pnlPct">0,00% van startsaldo</div></div>
+<div class="card"><div class="metric-label">Dagelijkse verliesgrens</div><div class="metric">−1,00%</div><div class="sub" id="limitValue">Stopniveau: −€ 100,00</div></div>
+<div class="card"><div class="metric-label">Botstatus</div><div class="metric" id="botStatus">Gepauzeerd</div><div class="sub" id="botSub">Geen orders actief</div></div>
+</section>
+<div class="layout">
+<section class="card">
+<div class="row"><h2>Accountcurve</h2><span class="status"><span class="dot"></span> Simulatie</span></div>
+<div class="chart"><svg viewBox="0 0 600 190" preserveAspectRatio="none" aria-label="Demo account curve"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#42d6a0" stop-opacity=".28"/><stop offset="1" stop-color="#42d6a0" stop-opacity="0"/></linearGradient></defs><path d="M0 95 H600 M0 45 H600 M0 145 H600" stroke="#263650" stroke-dasharray="4 6" fill="none"/><path id="area" d="M0 95 L600 95 L600 190 L0 190 Z" fill="url(#fill)"/><polyline id="line" points="0,95 600,95" fill="none" stroke="#42d6a0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<div class="row sub"><span>Start: € 10.000</span><span id="lastUpdate">Nog geen trades</span></div>
+</section>
+<section class="card">
+<h2>Botinstellingen</h2>
+<div class="controls">
+<div class="field"><label>Markt</label><select disabled><option>Crypto spot (demo)</option></select></div>
+<div class="field"><label>Exchange-doel</label><select disabled><option>Binance (nog niet gekoppeld)</option></select></div>
+<div class="field"><label>Virtueel startsaldo (€)</label><input id="start" type="number" min="100" step="100" value="10000"></div>
+<div class="field"><label>Dagelijkse verlieslimiet (%)</label><input id="risk" type="number" min=".1" max="1" step=".1" value="1"></div>
+</div>
+<div class="notice">De limiet is een beoogde softwarematige stop op basis van de gesimuleerde dag-P&amp;L. Slippage, gaps, kosten en storingen kunnen een echte verlieslimiet overschrijden.</div>
+<div class="actions"><button class="btn" id="startBtn">Start demo-bot</button><button class="btn secondary" id="tradeBtn" disabled>Simuleer trade</button><button class="btn stop" id="stopBtn" disabled>Stop bot</button></div>
+</section>
+</div>
+<div class="layout">
+<section class="card">
+<div class="row"><h2>Recente transacties</h2><span class="sub" id="tradeCount">0 trades</span></div>
+<table><thead><tr><th>Tijd</th><th>Paar</th><th>Resultaat</th><th>Saldo</th></tr></thead><tbody id="trades"><tr><td colspan="4" class="empty">Nog geen demo-transacties. Start de bot en simuleer een trade.</td></tr></tbody></table>
+</section>
+<section class="card">
+<h2>Risicobewaking</h2>
+<div class="row"><span class="muted">Dagverlies gebruikt</span><strong id="riskUsed">0,00%</strong></div>
+<div class="riskbar"><span id="riskFill"></span></div>
+<div class="row sub"><span>0%</span><span>Stop bij −1,00%</span></div>
+<div style="height:16px"></div>
+<div class="row"><span class="muted">Handelsmodus</span><strong>Alleen simulatie</strong></div>
+<div class="row" style="margin-top:10px"><span class="muted">Echte Binance-orders</span><strong class="amber">Uitgeschakeld</strong></div>
+<div class="notice">Er is geen API-sleutel nodig of opgeslagen. Deze demo verstuurt geen orders naar Binance en gebruikt geen live marktdata.</div>
+</section>
+</div>
+<p class="foot">Northstar AI is een demonstratie-interface, geen beleggingsadvies of winstbelofte. Resultaten in demo zeggen niets zekers over live prestaties.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let start=10000,balance=10000,dayPnl=0,running=false,history=[10000],trades=[];
+const euro=n=>new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'}).format(n);
+const pct=n=>new Intl.NumberFormat('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)+'%';
+function limit(){return startMath.min(1,Math.max(.1,Number($('risk').value)||1))/100}
+function render(){
+$('balance').textContent=euro(balance);$('pnl').textContent=(dayPnl>=0?'+':'')+euro(dayPnl);$('pnl').className='metric '+(dayPnl>=0?'green':'red');$('pnlPct').textContent=pct(dayPnl/start100)+' van startsaldo';
+$('limitValue').textContent='Stopniveau: −'+euro(limit());$('botStatus').textContent=running?'Actief':'Gepauzeerd';$('botSub').textContent=running?'Demo-simulatie draait':'Geen orders actief';
+$('tradeCount').textContent=trades.length+' trades';$('riskUsed').textContent=pct(Math.max(0,-dayPnl/start100));$('riskFill').style.width=Math.min(100,Math.max(0,-dayPnl/limit()100))+'%';
+$('startBtn').disabled=running;$('tradeBtn').disabled=!running;$('stopBtn').disabled=!running;
+$('trades').innerHTML=trades.length?trades.slice().reverse().map(t=>`<tr><td>${t.time}</td><td>${t.pair}</td><td class="${t.pnl>=0?'green':'red'}">${t.pnl>=0?'+':''}${euro(t.pnl)}</td><td>${euro(t.balance)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Nog geen demo-transacties.</td></tr>';
+const pts=history.map((v,i)=>`${i/(Math.max(1,history.length-1))600},${175-(v-start)/start120}`).join(' ');
+$('line').setAttribute('points',pts);$('area').setAttribute('d',`M${pts.replaceAll(' ',',')} L600 190 L0 190 Z`);
+}
+$('startBtn').onclick=()=>{start=Math.max(100,Number($('start').value)||10000);balance=start;dayPnl=0;history=[start];trades=[];running=true;render()};
+$('stopBtn').onclick=()=>{running=false;render()};
+$('tradeBtn').onclick=()=>{
+if(!running)return;
+const cap=limit()+dayPnl;
+if(cap<=0){running=false;render();alert('Dagelijkse verlieslimiet bereikt. De demo-bot is gestopt.');return}
+// Illustrative random demo outcome, not a strategy or market signal.
+const raw=(Math.random()-.46)start.002;
+const result=Math.max(-cap,Math.min(start.0015,raw));
+dayPnl+=result;balance+=result;history.push(balance);
+trades.push({time:new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),pair:['BTC/USDT','ETH/USDT','BNB/USDT'][Math.floor(Math.random()3)],pnl:result,balance});
+$('lastUpdate').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL');
+if(dayPnl<=-limit()){running=false;setTimeout(()=>alert('Beoogde dagverlieslimiet bereikt. Demo-bot automatisch gepauzeerd.'),50)}
+render();
+};
+$('risk').onchange=()=>{if(Number($('risk').value)>1)$('risk').value=1;if(Number($('risk').value)<.1)$('risk').value=.1;render()};
+render();
+</script>
+</body></html>
