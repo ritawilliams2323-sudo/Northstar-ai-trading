@@ -1,5 +1,8 @@
 """Northstar: paper trading only. No exchange accounts, credentials or orders."""
-import base64
+import hashlib
+import secrets
+from http.cookies import SimpleCookie, CookieError
+from urllib.parse import parse_qs
 import hmac
 import json
 import math
@@ -15,6 +18,12 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent
 FILE = Path(os.getenv("STATE_FILE", str(ROOT / "northstar_state.json")))
 PASSWORD = os.getenv("DEMO_PASSWORD", "")
+SESSION_KEY = secrets.token_bytes(32)
+SESSION_NAME = "northstar_session"
+SESSION_TTL = 12 * 60 * 60
+LOGIN_ATTEMPTS = []
+LOGIN_LOCK = threading.Lock()
+
 MARKETS = ("BTC-EUR", "ETH-EUR")
 FEE = 0.0025  # illustrative configured fee, charged on both sides
 SLIPPAGE = 0.0005  # illustrative price buffer
@@ -253,17 +262,76 @@ def state():
     return dict(S, equity=equity(), pnl=equity()-S["baseline"],
                 quote=QUOTE, quote_ok=bool(fresh()), error=ERROR, fee=FEE, samples=len(SAMPLES))
 
+def session_token():
+    payload = str(int(time.time()) + SESSION_TTL) + "." + secrets.token_hex(24)
+    signature = hmac.new(SESSION_KEY, payload.encode(), hashlib.sha256).hexdigest()
+    return payload + "." + signature
+
+def valid_session(token):
+    try:
+        expiry, nonce, signature = token.split(".")
+        if not int(time.time()) < int(expiry) <= int(time.time())+SESSION_TTL:
+            return False
+        expected=hmac.new(SESSION_KEY,(expiry+"."+nonce).encode(),hashlib.sha256).hexdigest()
+        return hmac.compare_digest(signature.encode(),expected.encode())
+    except (ValueError,TypeError):
+        return False
+
+def login_page(error=""):
+    alert = '<p role="alert" style="color:#ff8292">'+error+'</p>' if error else ""
+    return ("""<!doctype html><html lang="nl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Northstar AI | Inloggen</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at top,#182d50,#0a1020 65%);color:#edf3ff;font:15px system-ui,sans-serif;padding:24px}
+main{width:min(100%,400px);background:#111c30;border:1px solid #263650;border-radius:20px;padding:32px;box-shadow:0 20px 70px #0005}
+.logo{background:linear-gradient(135deg,#477fff,#43d5a2);color:#071322;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-size:23px;font-weight:900}h1{font-size:26px;margin:18px 0 5px}p{color:#91a1bb;line-height:1.55}label{display:block;color:#aab8cf;margin:14px 0 6px}input{width:100%;padding:13px;border:1px solid #344763;background:#0b1425;border-radius:10px;color:#edf3ff;font:inherit}button{width:100%;margin-top:20px;padding:13px;background:#3478f6;border:0;border-radius:10px;color:white;font:inherit;font-weight:700;cursor:pointer}.small{font-size:12px}
+</style></head><body><main><div class="logo">N</div><h1>Northstar AI</h1><p>Log in op je persoonlijke demo-dashboard.</p>"""+alert+"""
+<form method="post" action="/login"><label for="username">Gebruikersnaam</label><input id="username" name="username" autocomplete="username" value="northstar" required>
+<label for="password">Wachtwoord</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">Inloggen</button></form><p class="small">Demo-modus · Geen echte orders of echt geld.</p></main></body></html>""").encode()
+
 class Handler(BaseHTTPRequestHandler):
     def authorized(self):
         if not PASSWORD:
             return True
-        token = base64.b64encode(("northstar:"+PASSWORD).encode()).decode()
-        if hmac.compare_digest(self.headers.get("Authorization",""),"Basic "+token):
-            return True
-        self.send_response(401)
-        self.send_header("WWW-Authenticate",'Basic realm="Northstar demo", charset="UTF-8"')
+        try:
+            cookies=SimpleCookie(self.headers.get("Cookie",""))
+            morsel=cookies.get(SESSION_NAME)
+            return bool(morsel and valid_session(morsel.value))
+        except CookieError:
+            return False
+
+    def redirect(self, location, cookie=None):
+        self.send_response(303)
+        self.send_header("Location",location)
+        self.send_header("Cache-Control","no-store")
+        if cookie:
+            self.send_header("Set-Cookie",cookie)
+        self.send_header("Content-Length","0")
         self.end_headers()
-        return False
+
+    def login(self):
+        if self.headers.get("Content-Type","").split(";")[0]!="application/x-www-form-urlencoded":
+            return self.send(400,login_page("Ongeldig inlogverzoek."),"text/html; charset=utf-8")
+        try:
+            n=int(self.headers.get("Content-Length","0"))
+            if not 0<n<=4096: raise ValueError()
+            data=parse_qs(self.rfile.read(n).decode(),max_num_fields=4)
+            username=data.get("username",[""])[0]
+            password=data.get("password",[""])[0]
+        except (ValueError,UnicodeError):
+            return self.send(400,login_page("Ongeldig inlogverzoek."),"text/html; charset=utf-8")
+        with LOGIN_LOCK:
+            now=time.monotonic()
+            LOGIN_ATTEMPTS[:]=[t for t in LOGIN_ATTEMPTS if now-t<60]
+            if len(LOGIN_ATTEMPTS)>=20:
+                return self.send(429,login_page("Te veel pogingen. Wacht een minuut."),"text/html; charset=utf-8")
+            if not hmac.compare_digest(username.encode(),b"northstar") or not hmac.compare_digest(password.encode(),PASSWORD.encode()):
+                LOGIN_ATTEMPTS.append(now)
+                return self.send(401,login_page("Gebruikersnaam of wachtwoord is onjuist."),"text/html; charset=utf-8")
+        secure="; Secure" if os.getenv("RENDER") or self.headers.get("X-Forwarded-Proto")=="https" else ""
+        cookie=f"{SESSION_NAME}={session_token()}; Path=/; Max-Age={SESSION_TTL}; HttpOnly; SameSite=Strict"+secure
+        return self.redirect("/",cookie)
 
     def send(self, code, payload, ctype="application/json"):
         if not isinstance(payload,bytes):
@@ -279,7 +347,13 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=="/health":
             return self.send(200,{"ok":True})
-        if not self.authorized(): return
+        if self.path == "/login":
+            if self.authorized(): return self.redirect("/")
+            return self.send(200,login_page(),"text/html; charset=utf-8")
+        if not self.authorized():
+            if self.path in ("/","/index.html"):
+                return self.redirect("/login")
+            return self.send(401,{"error":"Log opnieuw in"})
         if self.path in ("/","/index.html"):
             return self.send(200,(ROOT/"index.html").read_bytes(),"text/html; charset=utf-8")
         if self.path=="/api/state":
@@ -287,7 +361,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send(404,{"error":"Niet gevonden"})
 
     def do_POST(self):
-        if not self.authorized(): return
+        if self.path=="/login":
+            return self.login()
+        if not self.authorized(): return self.send(401,{"error":"Log opnieuw in"})
         if self.path!="/api/action":
             return self.send(404,{"error":"Niet gevonden"})
         # Non-simple request header prevents cross-origin form submissions.
