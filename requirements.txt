@@ -1,0 +1,2 @@
+# Northstar gebruikt uitsluitend de Python 3 standaardbibliotheek.
+# Geen extra pip-pakketten nodig.
